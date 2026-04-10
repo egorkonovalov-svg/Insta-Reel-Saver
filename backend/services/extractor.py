@@ -1,6 +1,6 @@
 import os
 import json
-import anthropic
+import google.generativeai as genai
 
 
 SYSTEM_PROMPT = """You are a knowledge extractor. Given a transcript from an Instagram Reel, extract the useful information.
@@ -16,17 +16,16 @@ Return only valid JSON, no markdown, no explanation."""
 
 
 def extract_knowledge(transcript: str) -> dict:
-    """Send transcript to Claude and return structured knowledge extraction."""
-    client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))
+    """Send transcript to Google Generative AI and return structured knowledge extraction."""
+    genai.configure(api_key=os.getenv("GOOGLE_API_KEY"))
+    model_name = os.getenv("GOOGLE_MODEL", "gemini-2.0-flash")
 
-    message = client.messages.create(
-        model="claude-sonnet-4-20250514",
-        max_tokens=1024,
-        system=SYSTEM_PROMPT,
-        messages=[
-            {"role": "user", "content": f"Transcript:\n\n{transcript}"}
-        ],
+    model = genai.GenerativeModel(
+        model_name=model_name,
+        system_instruction=SYSTEM_PROMPT,
     )
 
-    raw = message.content[0].text.strip()
+    response = model.generate_content(f"Transcript:\n\n{transcript}")
+
+    raw = response.text.strip()
     return json.loads(raw)
